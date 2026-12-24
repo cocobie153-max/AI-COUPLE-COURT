@@ -105,11 +105,12 @@
     <label>I Nickname</label>
     <input id="nickname" type="text" placeholder="Entirnan: Vala emaw Mami">
 
-    <button onclick="createRoom()">Room Thar Siam Rawh (Partner A)</button>
+    <button id="createBtn" onclick="createRoom()">Room Thar Siam Rawh (Partner A)</button>
 
     <label>Room Code i dawn chuan chhu lut rawh (Partner B)</label>
     <input id="joinCode" type="text" placeholder="Entirnan: K7P2" style="text-transform:uppercase;">
-    <button class="secondary" onclick="joinRoom()">Room-ah Lut Rawh (Partner B)</button>
+    <button id="joinBtn" class="secondary" onclick="joinRoom()">Room-ah Lut Rawh (Partner B)</button>
+    <p id="lobbyMsg" class="note" style="color:#be123c; font-weight:600;"></p>
   </div>
 
   <div id="roomArea" class="hidden">
@@ -166,12 +167,17 @@
   <canvas id="certCanvas" width="900" height="560" class="hidden"></canvas>
 
   <script>
-const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebaseio", "com"].join(".");
+    const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebaseio", "com"].join(".");
+
     let roomCode = "";
     let role = "";
     let myName = "";
     let pollTimer = null;
     let currentRoomData = null;
+
+    function showLobbyMsg(text) {
+      document.getElementById("lobbyMsg").textContent = text;
+    }
 
     function toggleCustomLang() {
       const isOther = document.getElementById("language").value === "other";
@@ -197,6 +203,7 @@ const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebasei
 
     async function dbGet(path) {
       const res = await fetch(${FIREBASE_DB_URL}/${path}.json);
+      if (!res.ok) throw new Error(Firebase read error (${res.status}));
       return res.json();
     }
 
@@ -206,6 +213,7 @@ const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebasei
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error(Firebase update error (${res.status}));
       return res.json();
     }
 
@@ -215,41 +223,62 @@ const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebasei
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error(Firebase write error (${res.status}));
       return res.json();
     }
 
     async function createRoom() {
-      myName = document.getElementById("nickname").value.trim() || "Partner A";
-      role = "A";
-      roomCode = makeCode();
+      const btn = document.getElementById("createBtn");
+      btn.disabled = true;
+      showLobbyMsg("Room a siam mek...");
+      try {
+        myName = document.getElementById("nickname").value.trim() || "Partner A";
+        role = "A";
+        roomCode = makeCode();
 
-      await dbPut(rooms/${roomCode}, {
-        language: "Mizo",
-        level: "funny",
-        bet: "",
-        partnerA: { name: myName, arg: "" },
-        partnerB: { name: "Partner B", arg: "" },
-        verdict: null
-      });
-      enterRoom();
+        await dbPut(rooms/${roomCode}, {
+          language: "Mizo",
+          level: "funny",
+          bet: "",
+          partnerA: { name: myName, arg: "" },
+          partnerB: { name: "Partner B", arg: "" },
+          verdict: null
+        });
+        showLobbyMsg("");
+        enterRoom();
+      } catch (err) {
+        showLobbyMsg("Harsatna: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function joinRoom() {
       const code = document.getElementById("joinCode").value.trim().toUpperCase();
       if (!code) {
-        alert("Room code chhu lut hmasa rawh.");
+        showLobbyMsg("Room code chhu lut hmasa rawh.");
         return;
       }
-      const existing = await dbGet(rooms/${code});
-      if (!existing) {
-        alert("Room code a dik lo emaw a awm lo.");
-        return;
+      const btn = document.getElementById("joinBtn");
+      btn.disabled = true;
+      showLobbyMsg("Room a zawng mek...");
+      try {
+        const existing = await dbGet(rooms/${code});
+        if (!existing) {
+          showLobbyMsg("Room code a dik lo emaw a awm lo.");
+          return;
+        }
+        myName = document.getElementById("nickname").value.trim() || "Partner B";
+        role = "B";
+        roomCode = code;
+        await dbPatch(rooms/${roomCode}/partnerB, { name: myName });
+        showLobbyMsg("");
+        enterRoom();
+      } catch (err) {
+        showLobbyMsg("Harsatna: " + err.message);
+      } finally {
+        btn.disabled = false;
       }
-      myName = document.getElementById("nickname").value.trim() || "Partner B";
-      role = "B";
-      roomCode = code;
-      await dbPatch(rooms/${roomCode}/partnerB, { name: myName });
-      enterRoom();
     }
 
     function enterRoom() {
@@ -285,43 +314,47 @@ const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebasei
     }
 
     async function syncRoom() {
-      const data = await dbGet(rooms/${roomCode});
-      if (!data) return;
-      currentRoomData = data;
+      try {
+        const data = await dbGet(rooms/${roomCode});
+        if (!data) return;
+        currentRoomData = data;
 
-      const a = data.partnerA || { name: "Partner A", arg: "" };
-      const b = data.partnerB || { name: "Partner B", arg: "" };
+        const a = data.partnerA || { name: "Partner A", arg: "" };
+        const b = data.partnerB || { name: "Partner B", arg: "" };
 
-      document.getElementById("statusA").textContent = a.arg
-        ? ${a.name}: ${a.arg}
-        : ${a.name}: A la ziak lo;
-      document.getElementById("statusB").textContent = b.arg
-        ? ${b.name}: ${b.arg}
-        : ${b.name}: A la ziak lo;
+        document.getElementById("statusA").textContent = a.arg
+          ? ${a.name}: ${a.arg}
+          : ${a.name}: A la ziak lo;
+        document.getElementById("statusB").textContent = b.arg
+          ? ${b.name}: ${b.arg}
+          : ${b.name}: A la ziak lo;
 
-      const ready = Boolean(a.arg && b.arg && !data.verdict);
-      document.getElementById("judgeBtn").classList.toggle("hidden", !ready);
+        const ready = Boolean(a.arg && b.arg && !data.verdict);
+        document.getElementById("judgeBtn").classList.toggle("hidden", !ready);
 
-      const vBox = document.getElementById("verdictBox");
-      const certBtn = document.getElementById("certBtn");
-      const resetBtn = document.getElementById("resetBtn");
+        const vBox = document.getElementById("verdictBox");
+        const certBtn = document.getElementById("certBtn");
+        const resetBtn = document.getElementById("resetBtn");
 
-      if (data.verdict) {
-        vBox.classList.remove("hidden");
-        certBtn.classList.remove("hidden");
-        resetBtn.classList.remove("hidden");
-        vBox.innerHTML = `
-          <strong>Tawng:</strong> ${data.language || "Mizo"}<br>
-          <strong>A chak zawk:</strong> ${data.verdict.winner}<br>
-          <strong>A chak lo zawk:</strong> ${data.verdict.loser}<br>
-          <strong>Chhan:</strong> ${data.verdict.reason}<br>
-          <strong>Punishment (${data.level}):</strong> ${data.verdict.punishment}<br>
-          <strong>Inbet:</strong> ${data.verdict.betSummary}
-        `;
-      } else {
-        vBox.classList.add("hidden");
-        certBtn.classList.add("hidden");
-        resetBtn.classList.add("hidden");
+        if (data.verdict) {
+          vBox.classList.remove("hidden");
+          certBtn.classList.remove("hidden");
+          resetBtn.classList.remove("hidden");
+          vBox.innerHTML = `
+            <strong>Tawng:</strong> ${data.language || "Mizo"}<br>
+            <strong>A chak zawk:</strong> ${data.verdict.winner}<br>
+            <strong>A chak lo zawk:</strong> ${data.verdict.loser}<br>
+            <strong>Chhan:</strong> ${data.verdict.reason}<br>
+            <strong>Punishment (${data.level}):</strong> ${data.verdict.punishment}<br>
+            <strong>Inbet:</strong> ${data.verdict.betSummary}
+          `;
+        } else {
+          vBox.classList.add("hidden");
+          certBtn.classList.add("hidden");
+          resetBtn.classList.add("hidden");
+        }
+      } catch (err) {
+        console.error(err);
       }
     }
 
