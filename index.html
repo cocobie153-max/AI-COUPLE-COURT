@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Couple Court (For Fun Only)</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="stylesheet" href="https://googleapis.com">
+  <style>
+    body {
+      font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif;
+      max-width: 480px;
+      margin: 16px auto;
+      padding: 14px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .card {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      margin-bottom: 14px;
+    }
+    h2, h3 {
+      margin: 0 0 10px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, textarea, select, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    button {
+      margin-top: 10px;
+      border: none;
+      background: #e11d48;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #0f172a;
+    }
+    button.muted {
+      background: #475569;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-block;
+      background: #ffe4e6;
+      color: #9f1239;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .box {
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .verdict {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .note {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="lobbyCard">
+    <h2>AI Couple Court</h2>
+    <p class="note">Infiamna leh nuihzatthlak atana siam (For fun only — nickname chauh hmang rawh).</p>
+
+    <label>I Nickname</label>
+    <input id="nickname" type="text" placeholder="Entirnan: Vala emaw Mami">
+
+    <button onclick="createRoom()">Room Thar Siam Rawh (Partner A)</button>
+
+    <label>Room Code i dawn chuan chhu lut rawh (Partner B)</label>
+    <input id="joinCode" type="text" placeholder="Entirnan: K7P2" style="text-transform:uppercase;">
+    <button class="secondary" onclick="joinRoom()">Room-ah Lut Rawh (Partner B)</button>
+  </div>
+
+  <div id="roomArea" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <span class="pill" id="roomBadge">ROOM: ----</span>
+        <span class="pill" id="roleBadge">ROLE: -</span>
+      </div>
+
+      <label>Rorelna Tawng (Language / Mother Tongue)</label>
+      <select id="language" onchange="toggleCustomLang()">
+        <option value="Mizo">Mizo</option>
+        <option value="English">English</option>
+        <option value="Hindi">Hindi (हिन्दी)</option>
+        <option value="Bengali">Bengali (বাংলা)</option>
+        <option value="Nepali">Nepali (नेपाली)</option>
+        <option value="Manipuri">Manipuri / Meiteilon</option>
+        <option value="Khasi">Khasi</option>
+        <option value="Garo">Garo</option>
+        <option value="other">Tawng dang / Mother tongue ziak rawh...</option>
+      </select>
+      <input id="customLang" class="hidden" type="text" style="margin-top:8px;" placeholder="Entirnan: Lai, Mara, Paite, Hmar, Nagamese, Tamil...">
+
+      <label>Punishment Level</label>
+      <select id="level">
+        <option value="funny">Funny (Nuihzatthlak)</option>
+        <option value="medium">Medium (Tih tak tak deuh)</option>
+      </select>
+
+      <label>In thil inbet (Safe Bet / Stake)</label>
+      <input id="bet" type="text" placeholder="Entirnan: Thingpui leh momo lei">
+
+      <label id="myArgLabel">I thu sawi / dinna</label>
+      <textarea id="myArg" placeholder="I chhan leh sawifiahna ziak rawh..."></textarea>
+
+      <button onclick="submitMyTurn()">Ka Thu Thawn Rawh</button>
+      <button class="muted" onclick="copyInviteLink()">Partner B Link Copy Rawh</button>
+    </div>
+
+    <div class="card">
+      <h3>Court Dinhmun (Live)</h3>
+      <div class="box" id="statusA">Partner A: A la ziak lo</div>
+      <div class="box" id="statusB">Partner B: A la ziak lo</div>
+
+      <button id="judgeBtn" class="hidden" onclick="askAIJudge()">AI Judge Rorel Tir Rawh</button>
+      <div id="verdictBox" class="verdict hidden"></div>
+      <button id="certBtn" class="secondary hidden" onclick="downloadCertificate()">
+        Fun Certificate Download Rawh (PNG)
+      </button>
+      <button id="resetBtn" class="muted hidden" onclick="newCase()">Case Thar Tan Rawh</button>
+    </div>
+  </div>
+
+  <canvas id="certCanvas" width="900" height="560" class="hidden"></canvas>
+
+  <script>
+const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebaseio", "com"].join(".");
+    let roomCode = "";
+    let role = "";
+    let myName = "";
+    let pollTimer = null;
+    let currentRoomData = null;
+
+    function toggleCustomLang() {
+      const isOther = document.getElementById("language").value === "other";
+      document.getElementById("customLang").classList.toggle("hidden", !isOther);
+    }
+
+    function getSelectedLanguage() {
+      const pick = document.getElementById("language").value;
+      if (pick === "other") {
+        return document.getElementById("customLang").value.trim() || "English";
+      }
+      return pick;
+    }
+
+    function makeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 4; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    async function dbGet(path) {
+      const res = await fetch(${FIREBASE_DB_URL}/${path}.json);
+      return res.json();
+    }
+
+    async function dbPatch(path, payload) {
+      const res = await fetch(${FIREBASE_DB_URL}/${path}.json, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function dbPut(path, payload) {
+      const res = await fetch(${FIREBASE_DB_URL}/${path}.json, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function createRoom() {
+      myName = document.getElementById("nickname").value.trim() || "Partner A";
+      role = "A";
+      roomCode = makeCode();
+
+      await dbPut(rooms/${roomCode}, {
+        language: "Mizo",
+        level: "funny",
+        bet: "",
+        partnerA: { name: myName, arg: "" },
+        partnerB: { name: "Partner B", arg: "" },
+        verdict: null
+      });
+      enterRoom();
+    }
+
+    async function joinRoom() {
+      const code = document.getElementById("joinCode").value.trim().toUpperCase();
+      if (!code) {
+        alert("Room code chhu lut hmasa rawh.");
+        return;
+      }
+      const existing = await dbGet(rooms/${code});
+      if (!existing) {
+        alert("Room code a dik lo emaw a awm lo.");
+        return;
+      }
+      myName = document.getElementById("nickname").value.trim() || "Partner B";
+      role = "B";
+      roomCode = code;
+      await dbPatch(rooms/${roomCode}/partnerB, { name: myName });
+      enterRoom();
+    }
+
+    function enterRoom() {
+      document.getElementById("lobbyCard").classList.add("hidden");
+      document.getElementById("roomArea").classList.remove("hidden");
+      document.getElementById("roomBadge").textContent = ROOM: ${roomCode};
+      document.getElementById("roleBadge").textContent = ROLE: ${role} (${myName});
+      document.getElementById("myArgLabel").textContent = ${myName} thu sawi / dinna;
+
+      syncRoom();
+      pollTimer = setInterval(syncRoom, 2500);
+    }
+
+    async function submitMyTurn() {
+      const arg = document.getElementById("myArg").value.trim();
+      if (!arg) {
+        alert("I thu sawi ziak hmasa rawh.");
+        return;
+      }
+      const language = getSelectedLanguage();
+      const level = document.getElementById("level").value;
+      const bet = document.getElementById("bet").value.trim();
+
+      await dbPatch(rooms/${roomCode}, { language, level, bet });
+      await dbPatch(rooms/${roomCode}/partner${role}, { name: myName, arg });
+      syncRoom();
+    }
+
+    function copyInviteLink() {
+      const url = ${window.location.origin}${window.location.pathname}?room=${roomCode};
+      navigator.clipboard?.writeText(url);
+      alert(Partner B hnenah he link emaw code (${roomCode}) hi thawn rawh:\n${url});
+    }
+
+    async function syncRoom() {
+      const data = await dbGet(rooms/${roomCode});
+      if (!data) return;
+      currentRoomData = data;
+
+      const a = data.partnerA || { name: "Partner A", arg: "" };
+      const b = data.partnerB || { name: "Partner B", arg: "" };
+
+      document.getElementById("statusA").textContent = a.arg
+        ? ${a.name}: ${a.arg}
+        : ${a.name}: A la ziak lo;
+      document.getElementById("statusB").textContent = b.arg
+        ? ${b.name}: ${b.arg}
+        : ${b.name}: A la ziak lo;
+
+      const ready = Boolean(a.arg && b.arg && !data.verdict);
+      document.getElementById("judgeBtn").classList.toggle("hidden", !ready);
+
+      const vBox = document.getElementById("verdictBox");
+      const certBtn = document.getElementById("certBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      if (data.verdict) {
+        vBox.classList.remove("hidden");
+        certBtn.classList.remove("hidden");
+        resetBtn.classList.remove("hidden");
+        vBox.innerHTML = `
+          <strong>Tawng:</strong> ${data.language || "Mizo"}<br>
+          <strong>A chak zawk:</strong> ${data.verdict.winner}<br>
+          <strong>A chak lo zawk:</strong> ${data.verdict.loser}<br>
+          <strong>Chhan:</strong> ${data.verdict.reason}<br>
+          <strong>Punishment (${data.level}):</strong> ${data.verdict.punishment}<br>
+          <strong>Inbet:</strong> ${data.verdict.betSummary}
+        `;
+      } else {
+        vBox.classList.add("hidden");
+        certBtn.classList.add("hidden");
+        resetBtn.classList.add("hidden");
+      }
+    }
+
+    async function askAIJudge() {
+      if (!currentRoomData) return;
+      const btn = document.getElementById("judgeBtn");
+      btn.disabled = true;
+      btn.textContent = "AI Judge-in a ngaihtuah mek...";
+
+      try {
+        const res = await fetch("/api/judge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nameA: currentRoomData.partnerA.name,
+            argA: currentRoomData.partnerA.arg,
+            nameB: currentRoomData.partnerB.name,
+            argB: currentRoomData.partnerB.arg,
+            bet: currentRoomData.bet,
+            level: currentRoomData.level,
+            language: currentRoomData.language || getSelectedLanguage()
+          })
+        });
+        const verdict = await res.json();
+        if (!res.ok) {
+          alert(verdict.error || "Rorelna chhuah theih loh.");
+        } else {
+          verdict.caseId = CASE-${roomCode}-${Math.floor(100 + Math.random() * 900)};
+          verdict.date = new Date().toLocaleDateString("en-IN");
+          await dbPatch(rooms/${roomCode}, { verdict });
+          syncRoom();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "AI Judge Rorel Tir Rawh";
+      }
+    }
+
+    async function newCase() {
+      await dbPatch(rooms/${roomCode}, {
+        bet: "",
+        "partnerA/arg": "",
+        "partnerB/arg": "",
+        verdict: null
+      });
+      document.getElementById("myArg").value = "";
+      document.getElementById("bet").value = "";
+      syncRoom();
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text || "").split(" ");
+      let line = "";
+      let currentY = y;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + " ";
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[i] + " ";
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+      return currentY + lineHeight;
+    }
+
+    function downloadCertificate() {
+      const v = currentRoomData?.verdict;
+      if (!v) return;
+
+      const canvas = document.getElementById("certCanvas");
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#fff8f1";
+      ctx.fillRect(0, 0, 900, 560);
+
+      ctx.strokeStyle = "#be123c";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(24, 24, 852, 512);
+
+      ctx.strokeStyle = "#fda4af";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(38, 38, 824, 484);
+
+      ctx.fillStyle = "#881337";
+      ctx.textAlign = "center";
+      ctx.font = 'bold 34px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText("AI COUPLE COURT — FUN VERDICT", 450, 98);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = '18px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText(${v.caseId}  •  ${v.date}  •  ${currentRoomData.language || "Mizo"}, 450, 132);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = 'bold 24px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText(A chak zawk: ${v.winner}, 76, 195);
+      ctx.fillText(A chak lo zawk: ${v.loser}, 76, 232);
+
+      ctx.fillStyle = "#9f1239";
+      ctx.font = 'bold 20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText(Punishment (${(currentRoomData.level || "funny").toUpperCase()}):, 76, 290);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = '20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      const nextY = wrapText(ctx, v.punishment, 76, 322, 748, 28);
+
+      ctx.fillStyle = "#9f1239";
+      ctx.font = 'bold 20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText("Inbet tihhlawhtlin tur:", 76, nextY + 18);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = '20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
+      wrapText(ctx, v.betSummary, 76, nextY + 50, 748, 28);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#64748b";
+      ctx.font = 'italic 16px "Noto Sans", sans-serif';
+      ctx.fillText("Unofficial • Entertainment Only • Not a Legal Document", 450, 502);
+
+      const link = document.createElement("a");
+      link.download = ${v.caseId}-fun-verdict.png;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("room")) {
+      document.getElementById("joinCode").value = params.get("room").toUpperCase();
+    }
+  </script>
+</body>
+</html>
