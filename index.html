@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Couple Court (For Fun Only)</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#e11d48">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="stylesheet" href="https://googleapis.com">
   <style>
@@ -486,6 +489,9 @@
     const params = new URLSearchParams(window.location.search);
     if (params.get("room")) {
       document.getElementById("joinCode").value = params.get("room").toUpperCase();
+    }
+  if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js");
     }
   </script>
 </body>
