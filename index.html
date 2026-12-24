@@ -165,8 +165,7 @@
   </div>
 
   <canvas id="certCanvas" width="900" height="560" class="hidden"></canvas>
-
-  <script>
+<script>
     const FIREBASE_DB_URL = "https://" + ["ai-couple-court-default-rtdb", "firebaseio", "com"].join(".");
 
     let roomCode = "";
@@ -202,28 +201,28 @@
     }
 
     async function dbGet(path) {
-      const res = await fetch(${FIREBASE_DB_URL}/${path}.json);
-      if (!res.ok) throw new Error(Firebase read error (${res.status}));
+      const res = await fetch(FIREBASE_DB_URL + "/" + path + ".json");
+      if (!res.ok) throw new Error("Firebase read error (" + res.status + ")");
       return res.json();
     }
 
     async function dbPatch(path, payload) {
-      const res = await fetch(${FIREBASE_DB_URL}/${path}.json, {
+      const res = await fetch(FIREBASE_DB_URL + "/" + path + ".json", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error(Firebase update error (${res.status}));
+      if (!res.ok) throw new Error("Firebase update error (" + res.status + ")");
       return res.json();
     }
 
     async function dbPut(path, payload) {
-      const res = await fetch(${FIREBASE_DB_URL}/${path}.json, {
+      const res = await fetch(FIREBASE_DB_URL + "/" + path + ".json", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error(Firebase write error (${res.status}));
+      if (!res.ok) throw new Error("Firebase write error (" + res.status + ")");
       return res.json();
     }
 
@@ -236,7 +235,7 @@
         role = "A";
         roomCode = makeCode();
 
-        await dbPut(rooms/${roomCode}, {
+        await dbPut("rooms/" + roomCode, {
           language: "Mizo",
           level: "funny",
           bet: "",
@@ -263,7 +262,7 @@
       btn.disabled = true;
       showLobbyMsg("Room a zawng mek...");
       try {
-        const existing = await dbGet(rooms/${code});
+        const existing = await dbGet("rooms/" + code);
         if (!existing) {
           showLobbyMsg("Room code a dik lo emaw a awm lo.");
           return;
@@ -271,7 +270,7 @@
         myName = document.getElementById("nickname").value.trim() || "Partner B";
         role = "B";
         roomCode = code;
-        await dbPatch(rooms/${roomCode}/partnerB, { name: myName });
+        await dbPatch("rooms/" + roomCode + "/partnerB", { name: myName });
         showLobbyMsg("");
         enterRoom();
       } catch (err) {
@@ -284,9 +283,9 @@
     function enterRoom() {
       document.getElementById("lobbyCard").classList.add("hidden");
       document.getElementById("roomArea").classList.remove("hidden");
-      document.getElementById("roomBadge").textContent = ROOM: ${roomCode};
-      document.getElementById("roleBadge").textContent = ROLE: ${role} (${myName});
-      document.getElementById("myArgLabel").textContent = ${myName} thu sawi / dinna;
+      document.getElementById("roomBadge").textContent = "ROOM: " + roomCode;
+      document.getElementById("roleBadge").textContent = "ROLE: " + role + " (" + myName + ")";
+      document.getElementById("myArgLabel").textContent = myName + " thu sawi / dinna";
 
       syncRoom();
       pollTimer = setInterval(syncRoom, 2500);
@@ -302,20 +301,22 @@
       const level = document.getElementById("level").value;
       const bet = document.getElementById("bet").value.trim();
 
-      await dbPatch(rooms/${roomCode}, { language, level, bet });
-      await dbPatch(rooms/${roomCode}/partner${role}, { name: myName, arg });
+      await dbPatch("rooms/" + roomCode, { language: language, level: level, bet: bet });
+      await dbPatch("rooms/" + roomCode + "/partner" + role, { name: myName, arg: arg });
       syncRoom();
     }
 
     function copyInviteLink() {
-      const url = ${window.location.origin}${window.location.pathname}?room=${roomCode};
-      navigator.clipboard?.writeText(url);
-      alert(Partner B hnenah he link emaw code (${roomCode}) hi thawn rawh:\n${url});
+      const url = window.location.origin + window.location.pathname + "?room=" + roomCode;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url);
+      }
+      alert("Partner B hnenah he link emaw code (" + roomCode + ") hi thawn rawh:\n" + url);
     }
 
     async function syncRoom() {
       try {
-        const data = await dbGet(rooms/${roomCode});
+        const data = await dbGet("rooms/" + roomCode);
         if (!data) return;
         currentRoomData = data;
 
@@ -323,11 +324,11 @@
         const b = data.partnerB || { name: "Partner B", arg: "" };
 
         document.getElementById("statusA").textContent = a.arg
-          ? ${a.name}: ${a.arg}
-          : ${a.name}: A la ziak lo;
+          ? a.name + ": " + a.arg
+          : a.name + ": A la ziak lo";
         document.getElementById("statusB").textContent = b.arg
-          ? ${b.name}: ${b.arg}
-          : ${b.name}: A la ziak lo;
+          ? b.name + ": " + b.arg
+          : b.name + ": A la ziak lo";
 
         const ready = Boolean(a.arg && b.arg && !data.verdict);
         document.getElementById("judgeBtn").classList.toggle("hidden", !ready);
@@ -340,14 +341,13 @@
           vBox.classList.remove("hidden");
           certBtn.classList.remove("hidden");
           resetBtn.classList.remove("hidden");
-          vBox.innerHTML = `
-            <strong>Tawng:</strong> ${data.language || "Mizo"}<br>
-            <strong>A chak zawk:</strong> ${data.verdict.winner}<br>
-            <strong>A chak lo zawk:</strong> ${data.verdict.loser}<br>
-            <strong>Chhan:</strong> ${data.verdict.reason}<br>
-            <strong>Punishment (${data.level}):</strong> ${data.verdict.punishment}<br>
-            <strong>Inbet:</strong> ${data.verdict.betSummary}
-          `;
+          vBox.innerHTML =
+            "<strong>Tawng:</strong> " + (data.language || "Mizo") + "<br>" +
+            "<strong>A chak zawk:</strong> " + data.verdict.winner + "<br>" +
+            "<strong>A chak lo zawk:</strong> " + data.verdict.loser + "<br>" +
+            "<strong>Chhan:</strong> " + data.verdict.reason + "<br>" +
+            "<strong>Punishment (" + data.level + "):</strong> " + data.verdict.punishment + "<br>" +
+            "<strong>Inbet:</strong> " + data.verdict.betSummary;
         } else {
           vBox.classList.add("hidden");
           certBtn.classList.add("hidden");
@@ -382,9 +382,9 @@
         if (!res.ok) {
           alert(verdict.error || "Rorelna chhuah theih loh.");
         } else {
-          verdict.caseId = CASE-${roomCode}-${Math.floor(100 + Math.random() * 900)};
+          verdict.caseId = "CASE-" + roomCode + "-" + Math.floor(100 + Math.random() * 900);
           verdict.date = new Date().toLocaleDateString("en-IN");
-          await dbPatch(rooms/${roomCode}, { verdict });
+          await dbPatch("rooms/" + roomCode, { verdict: verdict });
           syncRoom();
         }
       } finally {
@@ -394,7 +394,7 @@
     }
 
     async function newCase() {
-      await dbPatch(rooms/${roomCode}, {
+      await dbPatch("rooms/" + roomCode, {
         bet: "",
         "partnerA/arg": "",
         "partnerB/arg": "",
@@ -424,7 +424,7 @@
     }
 
     function downloadCertificate() {
-      const v = currentRoomData?.verdict;
+      const v = currentRoomData && currentRoomData.verdict;
       if (!v) return;
 
       const canvas = document.getElementById("certCanvas");
@@ -448,17 +448,17 @@
 
       ctx.fillStyle = "#475569";
       ctx.font = '18px "Noto Sans", "Noto Sans Devanagari", sans-serif';
-      ctx.fillText(${v.caseId}  •  ${v.date}  •  ${currentRoomData.language || "Mizo"}, 450, 132);
+      ctx.fillText(v.caseId + "  •  " + v.date + "  •  " + (currentRoomData.language || "Mizo"), 450, 132);
 
       ctx.textAlign = "left";
       ctx.fillStyle = "#0f172a";
       ctx.font = 'bold 24px "Noto Sans", "Noto Sans Devanagari", sans-serif';
-      ctx.fillText(A chak zawk: ${v.winner}, 76, 195);
-      ctx.fillText(A chak lo zawk: ${v.loser}, 76, 232);
+      ctx.fillText("A chak zawk: " + v.winner, 76, 195);
+      ctx.fillText("A chak lo zawk: " + v.loser, 76, 232);
 
       ctx.fillStyle = "#9f1239";
       ctx.font = 'bold 20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
-      ctx.fillText(Punishment (${(currentRoomData.level || "funny").toUpperCase()}):, 76, 290);
+      ctx.fillText("Punishment (" + (currentRoomData.level || "funny").toUpperCase() + "):", 76, 290);
 
       ctx.fillStyle = "#1e293b";
       ctx.font = '20px "Noto Sans", "Noto Sans Devanagari", sans-serif';
@@ -478,7 +478,7 @@
       ctx.fillText("Unofficial • Entertainment Only • Not a Legal Document", 450, 502);
 
       const link = document.createElement("a");
-      link.download = ${v.caseId}-fun-verdict.png;
+      link.download = v.caseId + "-fun-verdict.png";
       link.href = canvas.toDataURL("image/png");
       link.click();
     }
